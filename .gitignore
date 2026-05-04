@@ -1,0 +1,22 @@
+# IDE
+.idea/
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build outputs
+bin/
+obj/
+Library/
+Temp/
+
+# UI dependencies and build output
+node_modules/
+build/
+dist/
+
+# Logs and local caches
+*.log
+.cache/

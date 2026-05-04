@@ -1,0 +1,108 @@
+.toolButton {
+  width: var(--toolbarToggleButtonSize);
+  height: var(--toolbarToggleButtonSize);
+  min-width: var(--toolbarToggleButtonSize);
+  min-height: var(--toolbarToggleButtonSize);
+  flex: 0 0 var(--toolbarToggleButtonSize);
+}
+
+.panelAnchor {
+  position: fixed;
+  right: calc(20rem + var(--toolbarToggleButtonSize));
+  bottom: calc(20rem + var(--toolbarToggleButtonSize));
+  width: 420rem;
+  max-width: calc(100vw - 72rem);
+  pointer-events: auto;
+}
+
+.panel {
+  width: 100%;
+}
+
+.title {
+  font-size: 22rem;
+  font-weight: 700;
+  cursor: move;
+  user-select: none;
+  width: 100%;
+  text-align: center;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  padding: 12rem 16rem;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 14rem;
+  margin-bottom: 12rem;
+  gap: 6rem;
+}
+
+.detailRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12rem;
+  min-width: 0;
+}
+
+.detailLabel {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.detailValue {
+  color: rgba(255, 255, 255, 0.94);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.dropdownEmpty {
+  padding: 8rem 12rem;
+}
+
+.dropdownList {
+  max-height: 320rem;
+}
+
+.toggleLine {
+  width: 100%;
+  min-width: 0;
+}
+
+.climateLine {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8rem;
+  min-width: 0;
+}
+
+.climateLineBetween {
+  justify-content: space-between;
+  gap: 12rem;
+  width: 100%;
+}
+
+.menuLine {
+  display: flex;
+  min-width: 0;
+}
+
+.climateName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.climateStats {
+  flex: 0 0 auto;
+  color: rgba(255, 255, 255, 0.78);
+}
