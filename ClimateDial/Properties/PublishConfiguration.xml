@@ -11,6 +11,7 @@
 
 - Change city climate.
 - Show climate details.
+- One-time change saved directly to the city save.
 	</LongDescription>
 	<!--Thumbnail-->
 	<Thumbnail Value="Properties/Thumbnail.png" />
