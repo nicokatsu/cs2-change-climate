@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Text;
 using Colossal.UI.Binding;
 using Unity.Entities;
 
@@ -11,13 +9,17 @@ namespace ClimateDial
     {
         private const string BindingGroup = "ChangeClimate";
 
-        private ValueBinding<string> m_ClimatesBinding;
+        private ValueBinding<List<ClimateOptionBinding>> m_ClimatesBinding;
         private ValueBinding<string> m_CurrentClimateBinding;
         private ValueBinding<string> m_SelectedClimateBinding;
 
         private void InitializeUIBindings()
         {
-            m_ClimatesBinding = new ValueBinding<string>(BindingGroup, "climatesJson", "[]", new StringWriter());
+            m_ClimatesBinding = new ValueBinding<List<ClimateOptionBinding>>(
+                BindingGroup,
+                "climates",
+                new List<ClimateOptionBinding>(),
+                new ListWriter<ClimateOptionBinding>(new ValueWriter<ClimateOptionBinding>()));
             m_CurrentClimateBinding = new ValueBinding<string>(BindingGroup, "currentClimate", string.Empty, new StringWriter());
             m_SelectedClimateBinding = new ValueBinding<string>(BindingGroup, "selectedClimate", string.Empty, new StringWriter());
 
@@ -45,53 +47,66 @@ namespace ClimateDial
             var currentClimate = m_ClimateSystem.currentClimate;
             var currentName = currentClimate == Entity.Null ? string.Empty : GetClimateName(currentClimate);
 
-            m_ClimatesBinding.Update(ToJson(GetClimateOptions(), currentName));
+            m_ClimatesBinding.Update(ToClimateOptionBindings(GetClimateOptions(), currentName));
             m_CurrentClimateBinding.Update(currentName);
             m_SelectedClimateBinding.Update(m_SelectedClimateName ?? string.Empty);
         }
 
-        private static string ToJson(IReadOnlyList<ClimateOption> climates, string currentName)
+        private static List<ClimateOptionBinding> ToClimateOptionBindings(IReadOnlyList<ClimateOption> climates, string currentName)
         {
-            var builder = new StringBuilder();
-            builder.Append('[');
+            var bindings = new List<ClimateOptionBinding>(climates.Count);
 
-            for (var i = 0; i < climates.Count; i++)
+            foreach (var climate in climates)
             {
-                if (i > 0)
-                    builder.Append(',');
-
-                builder.Append("{\"name\":\"");
-                builder.Append(EscapeJson(climates[i].Name));
-                builder.Append("\",\"current\":");
-                builder.Append(string.Equals(climates[i].Name, currentName, StringComparison.OrdinalIgnoreCase) ? "true" : "false");
-                builder.Append(",\"temperatureMin\":");
-                builder.Append(FormatFloat(climates[i].TemperatureMin));
-                builder.Append(",\"temperatureMax\":");
-                builder.Append(FormatFloat(climates[i].TemperatureMax));
-                builder.Append(",\"precipitation\":");
-                builder.Append(FormatFloat(climates[i].Precipitation));
-                builder.Append('}');
+                bindings.Add(new ClimateOptionBinding(
+                    climate.Name,
+                    string.Equals(climate.Name, currentName, StringComparison.OrdinalIgnoreCase),
+                    climate.TemperatureMin,
+                    climate.TemperatureMax,
+                    climate.Precipitation));
             }
 
-            builder.Append(']');
-            return builder.ToString();
+            return bindings;
         }
 
-        private static string EscapeJson(string value)
+        private readonly struct ClimateOptionBinding : IJsonWritable
         {
-            if (string.IsNullOrEmpty(value))
-                return string.Empty;
+            public ClimateOptionBinding(string name, bool current, float temperatureMin, float temperatureMax, float precipitation)
+            {
+                Name = name;
+                Current = current;
+                TemperatureMin = temperatureMin;
+                TemperatureMax = temperatureMax;
+                Precipitation = precipitation;
+            }
 
-            return value
-                .Replace("\\", "\\\\")
-                .Replace("\"", "\\\"")
-                .Replace("\r", "\\r")
-                .Replace("\n", "\\n");
-        }
+            private string Name { get; }
+            private bool Current { get; }
+            private float TemperatureMin { get; }
+            private float TemperatureMax { get; }
+            private float Precipitation { get; }
 
-        private static string FormatFloat(float value)
-        {
-            return value.ToString("0.##", CultureInfo.InvariantCulture);
+            public void Write(IJsonWriter writer)
+            {
+                writer.MapBegin(5);
+
+                writer.Write("name");
+                writer.Write(Name);
+
+                writer.Write("current");
+                writer.Write(Current);
+
+                writer.Write("temperatureMin");
+                writer.Write(TemperatureMin);
+
+                writer.Write("temperatureMax");
+                writer.Write(TemperatureMax);
+
+                writer.Write("precipitation");
+                writer.Write(Precipitation);
+
+                writer.MapEnd();
+            }
         }
     }
 }

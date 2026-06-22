@@ -1,22 +1,7 @@
-.toolButton {
-  width: var(--toolbarToggleButtonSize);
-  height: var(--toolbarToggleButtonSize);
-  min-width: var(--toolbarToggleButtonSize);
-  min-height: var(--toolbarToggleButtonSize);
-  flex: 0 0 var(--toolbarToggleButtonSize);
-}
-
-.panelAnchor {
-  position: fixed;
-  right: calc(20rem + var(--toolbarToggleButtonSize));
-  bottom: calc(20rem + var(--toolbarToggleButtonSize));
+.panel {
   width: 420rem;
   max-width: calc(100vw - 72rem);
   pointer-events: auto;
-}
-
-.panel {
-  width: 100%;
 }
 
 .title {
@@ -37,8 +22,6 @@
 .details {
   display: flex;
   flex-direction: column;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 14rem;
   margin-bottom: 12rem;
   gap: 6rem;
 }
@@ -51,11 +34,10 @@
 }
 
 .detailLabel {
-  color: rgba(255, 255, 255, 0.72);
+  min-width: 0;
 }
 
 .detailValue {
-  color: rgba(255, 255, 255, 0.94);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -76,33 +58,10 @@
   min-width: 0;
 }
 
-.climateLine {
-  display: flex;
-  justify-content: flex-start;
-  gap: 8rem;
-  min-width: 0;
-}
-
-.climateLineBetween {
-  justify-content: space-between;
-  gap: 12rem;
-  width: 100%;
-}
-
-.menuLine {
-  display: flex;
-  min-width: 0;
-}
-
 .climateName {
-  flex: 1 1 auto;
+  display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.climateStats {
-  flex: 0 0 auto;
-  color: rgba(255, 255, 255, 0.78);
 }

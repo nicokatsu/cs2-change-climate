@@ -32,7 +32,7 @@ namespace ClimateDial
 
             InitializeUIBindings();
 
-            Mod.log.Info($"{nameof(SkyshiftSystem)} created with UI bindings.");
+            Mod.LogEssential($"{nameof(SkyshiftSystem)} created with UI bindings.");
         }
 
         protected override void OnUpdate()
@@ -65,7 +65,7 @@ namespace ClimateDial
             }
             else if (currentClimate != m_LastSeenClimate)
             {
-                Mod.log.Info($"Current climate changed: {GetClimateName(m_LastSeenClimate)} -> {GetClimateName(currentClimate)}");
+                Mod.LogEssential($"Current climate changed: {GetClimateName(m_LastSeenClimate)} -> {GetClimateName(currentClimate)}");
                 m_LastSeenClimate = currentClimate;
                 RefreshBindings();
             }
@@ -104,7 +104,7 @@ namespace ClimateDial
                 return;
             }
 
-            Mod.log.Info($"Applying climate override: {GetClimateName(oldClimate)} -> {selected.Name}");
+            Mod.LogEssential($"Applying climate override: {GetClimateName(oldClimate)} -> {selected.Name}");
             m_ClimateSystem.currentClimate = selected.Entity;
             m_LastSeenClimate = selected.Entity;
             RefreshBindings();
@@ -112,12 +112,12 @@ namespace ClimateDial
 
         private void LogLoadedClimateState(Entity currentClimate)
         {
-            Mod.log.Info($"Loaded city climate: {GetClimateName(currentClimate)} ({currentClimate})");
-            Mod.log.Info("Available climates:");
+            Mod.LogEssential($"Loaded city climate: {GetClimateName(currentClimate)} ({currentClimate})");
+            Mod.LogDiagnostic("Available climates:");
 
             foreach (var climate in GetClimateOptions())
             {
-                Mod.log.Info($"- {climate.Name} ({climate.Entity})");
+                Mod.LogDiagnostic($"- {climate.Name} ({climate.Entity})");
             }
         }
 
