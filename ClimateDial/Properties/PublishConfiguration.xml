@@ -9,7 +9,7 @@
 	<!--LongDescription Value="This is a long description" /-->
 	<LongDescription>## Change Climate
 
-- Change city climate.
+- Change city climate and biome.
 - Show climate details.
 - One-time change saved directly to the city save.
 	</LongDescription>
@@ -22,16 +22,17 @@
 	<!--Link to the forum post where the mod can be discussed-->
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/change-climate.1920423/" />
 	<!--Version of the mod-->
-	<ModVersion Value="1.1" />
+	<ModVersion Value="2.0" />
 	<!--Recommended version of the base game to use the mod-->
-	<GameVersion Value="1.6.*" />
+	<GameVersion Value="1.7.*" />
 	<!--Dependency for the mod, can be set multiple times-->
 	<Dependency Id="" />
 	<!--Required DLC, can be set multiple times. Supported values are "Landmark Buildings", "San Fransisco Set", "Beach Properties", "Urban Promenades", "Modern Architecture"-->
 	<RequiredDLC Value="" />
 	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
-	<ChangeLog>- Refactor.
-- Compatibility: 1.6.0f1.</ChangeLog>
+	<ChangeLog>- Added a Biome selector alongside Climate. You can switch between the built-in, map, and modded biome presets available in your city.
+- Added UI localization.
+- Updated for game version 1.7.0f1.</ChangeLog>
 	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
 	<ExternalLink Type="discord" Url="https://discord.com/channels/1024242828114673724/1500753939988222045/1500753939988222045" />
 	<ExternalLink Type="github" Url="https://github.com/nicokatsu/cs2-change-climate" />

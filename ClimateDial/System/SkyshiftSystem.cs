@@ -31,6 +31,7 @@ namespace ClimateDial
                 ComponentType.ReadOnly<PrefabData>());
 
             InitializeUIBindings();
+            InitializeTerrainPresets();
 
             Mod.LogEssential($"{nameof(SkyshiftSystem)} created with UI bindings.");
         }
@@ -38,6 +39,7 @@ namespace ClimateDial
         protected override void OnUpdate()
         {
             base.OnUpdate();
+            UpdateTerrainPresets();
 
             var currentClimate = m_ClimateSystem.currentClimate;
 

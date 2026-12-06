@@ -1,3 +1,11 @@
+.menuIcon {
+  // The cover's circular artwork occupies three quarters of the square.
+  background-position: center;
+  background-size: 126% 126%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
 .panel {
   width: 420rem;
   max-width: calc(100vw - 72rem);
@@ -19,21 +27,45 @@
   padding: 12rem 16rem;
 }
 
+.body .presetSection {
+  min-width: 0;
+  padding: 0;
+}
+
+.body .presetSection + .presetSection {
+  margin-top: 12rem;
+  border-top-width: 0;
+}
+
+.sectionContent {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.sectionContent .sectionLabel {
+  padding: 0;
+  margin-bottom: 6rem;
+}
+
+.presetToggle {
+  width: 100%;
+  min-width: 0;
+}
+
 .details {
   display: flex;
   flex-direction: column;
-  margin-bottom: 12rem;
-  gap: 6rem;
+  margin-top: 6rem;
+  gap: 4rem;
+  font-size: var(--fontSizeS);
 }
 
 .detailRow {
   display: flex;
   justify-content: space-between;
   gap: 12rem;
-  min-width: 0;
-}
-
-.detailLabel {
   min-width: 0;
 }
 
@@ -64,4 +96,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.presetSource {
+  display: block;
+  color: var(--textColorDim);
 }

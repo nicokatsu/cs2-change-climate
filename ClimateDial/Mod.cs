@@ -10,19 +10,23 @@ namespace ClimateDial
     public class Mod : IMod
     {
         public static ILog log = LogManager.GetLogger($"{nameof(ClimateDial)}.{nameof(Mod)}").SetShowsErrorsInUI(false);
+        private ModLocalization m_Localization;
 
         public void OnLoad(UpdateSystem updateSystem)
         {
-            LogEssential(nameof(OnLoad));
+            LogEssential($"{nameof(OnLoad)} {typeof(Mod).Assembly.GetName().Version}; climate and terrain preset controls enabled.");
 
             if (GameManager.instance.modManager.TryGetExecutableAsset(this, out var asset))
                 LogEssential($"Current mod asset at {asset.path}");
 
+            m_Localization = new ModLocalization(GameManager.instance.localizationManager);
             updateSystem.UpdateAt<SkyshiftSystem>(SystemUpdatePhase.UIUpdate);
         }
 
         public void OnDispose()
         {
+            m_Localization?.Dispose();
+            m_Localization = null;
             LogEssential(nameof(OnDispose));
         }
 
