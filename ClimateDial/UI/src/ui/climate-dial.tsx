@@ -16,15 +16,13 @@ import {
 import climateCover from "../../../Properties/Thumbnail.png";
 import styles from "./climate-dial.module.scss";
 
-type ClimateOption = {
-  name: string;
-  current: boolean;
+type ClimateOption = Preset & {
   temperatureMin?: number;
   temperatureMax?: number;
   precipitation?: number;
 };
 
-type TerrainPreset = {
+type Preset = {
   id: string;
   name: string;
   source: string;
@@ -34,9 +32,8 @@ type TerrainPreset = {
 };
 
 const group = "ChangeClimate";
-const terrainBinding = bindValue<TerrainPreset[]>(group, "terrainPresets", []);
+const terrainBinding = bindValue<Preset[]>(group, "terrainPresets", []);
 const climatesBinding = bindValue<ClimateOption[]>(group, "climates", []);
-const currentClimateBinding = bindValue<string>(group, "currentClimate", "");
 const dropdownTheme = getModule("game-ui/game/themes/game-dropdown.module.scss", "classes");
 const floatingButtonTheme = getModule("game-ui/common/input/button/floating-icon-button.module.scss", "classes");
 
@@ -65,10 +62,6 @@ function usePanelOpen() {
   }, []);
 
   return open;
-}
-
-function stringValue(value: unknown): string {
-  return typeof value === "string" ? value : "";
 }
 
 function ClimateTemperature({ climate }: { climate: ClimateOption | undefined }) {
@@ -109,11 +102,12 @@ function PresetSection({ title, children }: React.PropsWithChildren<{ title: str
   );
 }
 
-function PresetDropdown({ items, selected, caption, onSelect, disabled }: {
+function PresetDropdown({ items, selected, caption, onSelect, onReselect, disabled }: {
   items: PresetItem[];
   selected?: string;
   caption: string;
   onSelect: (id: string) => void;
+  onReselect?: (id: string) => void;
   disabled?: boolean;
 }) {
   return (
@@ -122,7 +116,7 @@ function PresetDropdown({ items, selected, caption, onSelect, disabled }: {
         {items.length === 0 && <div className={styles.dropdownEmpty}>{caption}</div>}
         {items.map(item => (
           <DropdownItem key={item.id} value={item.id} selected={item.id === selected}
-            theme={dropdownTheme} closeOnSelect disabled={item.disabled} onChange={onSelect}>
+            theme={dropdownTheme} closeOnSelect disabled={item.disabled} onChange={onSelect} onToggleSelected={onReselect}>
             <span className={styles.climateName}>{item.label}</span>
             {item.source && <small className={styles.presetSource}>{item.source}</small>}
           </DropdownItem>
@@ -136,13 +130,11 @@ function PresetDropdown({ items, selected, caption, onSelect, disabled }: {
   );
 }
 
-function TerrainPresetSection() {
-  const { translate } = useLocalization();
-  const presets = useValue(terrainBinding);
-  const sourceLabel = (preset: TerrainPreset) =>
+function presetItems(presets: Preset[], { translate }: Localization) {
+  const sourceLabel = (preset: Preset) =>
     preset.sourceKey ? translate(preset.sourceKey) ?? preset.source : preset.source;
 
-  const items = presets.map(preset => {
+  return presets.map(preset => {
     const others = presets.filter(other => other.id !== preset.id && other.name === preset.name);
     let source: string | undefined;
     if (others.length) {
@@ -152,10 +144,16 @@ function TerrainPresetSection() {
     }
     return { id: preset.id, label: preset.name, source, disabled: !preset.available };
   }).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function TerrainPresetSection() {
+  const loc = useLocalization();
+  const presets = useValue(terrainBinding);
+  const items = presetItems(presets, loc);
   const current = presets.find(preset => preset.current);
 
   return (
-    <PresetSection title={translate("GameListScreen.BIOME_LABEL") ?? "Biome"}>
+    <PresetSection title={loc.translate("GameListScreen.BIOME_LABEL") ?? "Biome"}>
       <PresetDropdown items={items} selected={current?.id} caption={current?.name ?? "—"}
         disabled={!items.some(item => !item.disabled)} onSelect={id => trigger(group, "applyTerrainPreset", id)} />
     </PresetSection>
@@ -188,22 +186,12 @@ export const ClimateDialPanel = () => {
   const enabled = usePanelOpen();
   const loc = useLocalization();
   const climates = useValue(climatesBinding);
-  const currentClimate = stringValue(useValue(currentClimateBinding));
-  const wasEnabled = React.useRef(false);
-
-  const currentOption = climates.find((climate) => climate.name === currentClimate);
-
-  React.useEffect(() => {
-    if (enabled && !wasEnabled.current && currentClimate !== "") {
-      trigger(group, "selectClimate", currentClimate);
-    }
-
-    wasEnabled.current = enabled;
-  }, [enabled, currentClimate]);
-
   if (!enabled) {
     return null;
   }
+
+  const currentOption = climates.find(option => option.current);
+  const items = presetItems(climates, loc);
 
   return (
     <Panel
@@ -215,9 +203,10 @@ export const ClimateDialPanel = () => {
       onClose={() => setPanelOpen(false)}
     >
       <PresetSection title={loc.translate("GameListScreen.CLIMATE_LABEL") ?? "Climate"}>
-        <PresetDropdown items={climates.map(climate => ({ id: climate.name, label: climate.name }))}
-          selected={currentClimate} caption={currentClimate || "—"}
-          onSelect={id => trigger(group, "selectAndApplyClimate", id)} />
+        <PresetDropdown items={items} selected={currentOption?.id} caption={currentOption?.name ?? "—"}
+          disabled={!items.some(item => !item.disabled)}
+          onSelect={id => trigger(group, "applyClimate", id)}
+          onReselect={id => trigger(group, "syncSunlight", id)} />
         <div className={styles.details}>
           <div className={styles.detailRow}>
             <span>{loc.translate("Editor.CLIMATE_CURVE_FIELD[Temperature]") ?? "Temperature"}</span>
