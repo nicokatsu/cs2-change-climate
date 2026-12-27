@@ -43,6 +43,12 @@
 - When updating game versions, compare the title locales and six keys against every `.loc` in `Content/Game/Locale.cok`. Test changing language with the panel open and check that the selected presets stay unchanged. Registration and failures use `[Localization]` in `Logs/ClimateDial.Mod.log`.
 - Checked 2026-12-06, Steam build 26983845, in `Cities2_Data/Content/Game/Locale.cok`, `Content/Game/UI/index.js`, `Managed/Colossal.Localization.dll`, and the official `ColossalOrder.ModTemplate.1.0.0.nupkg`. Wiki guide [Localize your mod, oldid 4770](https://cs2.paradoxwikis.com/index.php?title=Localize_your_mod&oldid=4770).
 
+## Climate Selection (1.7.0f1)
+
+- Climate and terrain share load-scoped preset IDs, source labels and availability checks. Keep the climate map at eight fields plus optional `sourceKey`. Bind selection and details to the current entity, never to its display name.
+- Only explicit selections synchronize latitude, longitude and sun limits. Native `DropdownItem` sends a reselect through `onToggleSelected`; reject stale sunlight requests without switching climate. Loading, opening the panel and observing external changes must leave simulation state alone.
+- Checked Steam build 26983845 in local `Game.dll` (`ClimateSystem`, `ClimatePanelSystem`, `PlanetarySystem`, `PrefabSystem`) and `Content/Game/UI/index.js`. Native saves restore climate references and may fall back to the new-map default if unresolved. Compare `[Climate]` load, selection and external change records in `Logs/ClimateDial.Mod.log`. Test duplicate names, reselection, city changes and save/reload on a copy with daylight visuals enabled.
+
 ## Terrain Presets (1.7.0f1)
 
 - Label the two selectors `Climate` and `Biome` in English and display each terrain prefab's registered name verbatim. For duplicate names, show the source separately in the list. Temperature and precipitation use the game's existing unit formatters.

@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using Colossal.Serialization.Entities;
 using Game;
 using Game.Prefabs;
 using Game.Prefabs.Climate;
+using Game.SceneFlow;
 using Game.Simulation;
 using Game.UI;
 using Unity.Collections;
@@ -14,17 +15,18 @@ namespace ClimateDial
     public partial class SkyshiftSystem : UISystemBase
     {
         private ClimateSystem m_ClimateSystem;
+        private PlanetarySystem m_PlanetarySystem;
         private PrefabSystem m_PrefabSystem;
         private EntityQuery m_ClimateQuery;
-        private Entity m_LoadedClimate;
+        private int m_LoadSession;
         private Entity m_LastSeenClimate;
-        private string m_SelectedClimateName;
+        private string m_LastClimateDescription;
 
         protected override void OnCreate()
         {
             base.OnCreate();
-
             m_ClimateSystem = World.GetOrCreateSystemManaged<ClimateSystem>();
+            m_PlanetarySystem = World.GetOrCreateSystemManaged<PlanetarySystem>();
             m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
             m_ClimateQuery = GetEntityQuery(
                 ComponentType.ReadOnly<ClimateData>(),
@@ -32,157 +34,134 @@ namespace ClimateDial
 
             InitializeUIBindings();
             InitializeTerrainPresets();
-
-            Mod.LogEssential($"{nameof(SkyshiftSystem)} created with UI bindings.");
+            Mod.LogEssential("[Climate] UI ready. Sunlight sync on explicit selection only; native save handling.");
         }
+
+        protected override void OnGamePreload(Purpose purpose, GameMode mode)
+        {
+            base.OnGamePreload(purpose, mode);
+            m_LoadSession++;
+            m_LastSeenClimate = Entity.Null;
+            m_LastClimateDescription = null;
+            m_ClimatesBinding.Update(new List<ClimateOption>());
+            ResetTerrainPresets();
+            Mod.LogEssential($"[Climate] Load {m_LoadSession}: {purpose}, {mode}. Cleared preset IDs.");
+        }
+
+        private bool CityReady => GameManager.instance.gameMode == GameMode.Game && !GameManager.instance.isGameLoading;
 
         protected override void OnUpdate()
         {
             base.OnUpdate();
             UpdateTerrainPresets();
-
-            var currentClimate = m_ClimateSystem.currentClimate;
-
-            if (currentClimate == Entity.Null)
-            {
-                if (m_LoadedClimate != Entity.Null || m_LastSeenClimate != Entity.Null || !string.IsNullOrEmpty(m_SelectedClimateName))
-                {
-                    m_LoadedClimate = Entity.Null;
-                    m_LastSeenClimate = Entity.Null;
-                    m_SelectedClimateName = string.Empty;
-                    RefreshBindings();
-                }
-
-                return;
-            }
-
-            if (m_LoadedClimate == Entity.Null)
-            {
-                m_LoadedClimate = currentClimate;
-                m_LastSeenClimate = currentClimate;
-                var currentName = GetClimateName(currentClimate);
-                m_SelectedClimateName = currentName;
-                LogLoadedClimateState(currentClimate);
-                RefreshBindings();
-            }
-            else if (currentClimate != m_LastSeenClimate)
-            {
-                Mod.LogEssential($"Current climate changed: {GetClimateName(m_LastSeenClimate)} -> {GetClimateName(currentClimate)}");
-                m_LastSeenClimate = currentClimate;
-                RefreshBindings();
-            }
+            if (CityReady && (m_LastClimateDescription == null || m_ClimateSystem.currentClimate != m_LastSeenClimate))
+                RefreshClimates(m_LastClimateDescription == null ? "Loaded city climate" : "Current climate changed externally");
         }
 
-        private void ApplySelectedClimate()
+        private string Sunlight => $"latitude={m_PlanetarySystem.latitude}, longitude={m_PlanetarySystem.longitude}, limit={m_PlanetarySystem.sunLimit}";
+
+        private void RefreshClimates(string reason)
         {
-            if (m_ClimateSystem.currentClimate == Entity.Null)
-            {
-                RefreshBindings();
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(m_SelectedClimateName))
-            {
-                RefreshBindings();
-                return;
-            }
-
-            var matches = GetClimateOptions()
-                .Where(climate => string.Equals(climate.Name, m_SelectedClimateName, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
-            if (matches.Count == 0)
-            {
-                RefreshBindings();
-                return;
-            }
-
-            var selected = matches[0];
-            var oldClimate = m_ClimateSystem.currentClimate;
-
-            if (oldClimate == selected.Entity)
-            {
-                RefreshBindings();
-                return;
-            }
-
-            Mod.LogEssential($"Applying climate override: {GetClimateName(oldClimate)} -> {selected.Name}");
-            m_ClimateSystem.currentClimate = selected.Entity;
-            m_LastSeenClimate = selected.Entity;
-            RefreshBindings();
-        }
-
-        private void LogLoadedClimateState(Entity currentClimate)
-        {
-            Mod.LogEssential($"Loaded city climate: {GetClimateName(currentClimate)} ({currentClimate})");
-            Mod.LogDiagnostic("Available climates:");
-
-            foreach (var climate in GetClimateOptions())
-            {
-                Mod.LogDiagnostic($"- {climate.Name} ({climate.Entity})");
-            }
-        }
-
-        private IReadOnlyList<ClimateOption> GetClimateOptions()
-        {
+            var current = m_ClimateSystem.currentClimate;
+            m_LastSeenClimate = current;
             var options = new List<ClimateOption>();
-            var entities = m_ClimateQuery.ToEntityArray(Allocator.Temp);
-
-            foreach (var entity in entities)
+            try
             {
-                if (!m_PrefabSystem.TryGetPrefab<ClimatePrefab>(entity, out var climatePrefab))
-                    continue;
+                using var entities = m_ClimateQuery.ToEntityArray(Allocator.Temp);
+                foreach (var entity in entities)
+                {
+                    try
+                    {
+                        if (!m_PrefabSystem.TryGetPrefab(entity, out ClimatePrefab prefab) || prefab == null)
+                        {
+                            Mod.LogDiagnostic($"[Climate] Skipping unresolved {entity}.");
+                            continue;
+                        }
 
-                var temperatureRange = climatePrefab.temperatureRange;
-
-                options.Add(new ClimateOption(
-                    GetPrefabName(climatePrefab, entity),
-                    entity,
-                    temperatureRange.min,
-                    temperatureRange.max,
-                    climatePrefab.averagePrecipitation));
+                        bool available = m_PrefabSystem.IsAvailable(prefab);
+                        if (available || entity == current)
+                            options.Add(new ClimateOption(m_LoadSession, entity, prefab, entity == current, available));
+                        Mod.LogDiagnostic($"[Climate] {prefab.GetPrefabID()} ({entity}): available={available}, current={entity == current}, latitude={prefab.m_Latitude}, longitude={prefab.m_Longitude}, limit={prefab.sunLimitRadians}.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Mod.LogException(ex, $"[Climate] Cannot list {entity} for load {m_LoadSession}.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Mod.LogException(ex, $"[Climate] Cannot enumerate climates for load {m_LoadSession}.");
             }
 
-            entities.Dispose();
-
-            return options
-                .OrderBy(option => option.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            var active = options.Find(option => option.Current);
+            var previous = m_LastClimateDescription;
+            m_LastClimateDescription = active == null ? $"unresolved ({current})" : $"{active.PrefabId} ({current})";
+            Mod.LogEssential($"[Climate] {reason}: load={m_LoadSession}, previous={previous ?? "(none)"}, current={m_LastClimateDescription}, options={options.Count}, {Sunlight}.");
+            m_ClimatesBinding.Update(options);
         }
 
-        private string GetClimateName(Entity entity)
+        private void ApplyClimate(string id, bool sunlightOnly)
         {
-            if (entity == Entity.Null)
-                return string.Empty;
-
-            return m_PrefabSystem.TryGetPrefab<ClimatePrefab>(entity, out var climatePrefab)
-                ? GetPrefabName(climatePrefab, entity)
-                : m_PrefabSystem.GetPrefabName(entity);
-        }
-
-        private string GetPrefabName(ClimatePrefab climatePrefab, Entity entity)
-        {
-            return !string.IsNullOrWhiteSpace(climatePrefab.name)
-                ? climatePrefab.name
-                : m_PrefabSystem.GetPrefabName(entity);
-        }
-
-        private readonly struct ClimateOption
-        {
-            public ClimateOption(string name, Entity entity, float temperatureMin, float temperatureMax, float precipitation)
+            var requested = m_ClimatesBinding.value.Find(option => option.Id == id);
+            var previous = m_ClimateSystem.currentClimate;
+            if (!CityReady || previous == Entity.Null || previous != m_LastSeenClimate)
             {
-                Name = name;
-                Entity = entity;
-                TemperatureMin = temperatureMin;
-                TemperatureMax = temperatureMax;
-                Precipitation = precipitation;
+                Mod.LogEssential($"[Climate] Ignored '{id}': ready={CityReady}, observed={m_LastSeenClimate}, current={previous}, load={m_LoadSession}.");
+                return;
             }
 
-            public string Name { get; }
-            public Entity Entity { get; }
-            public float TemperatureMin { get; }
-            public float TemperatureMax { get; }
-            public float Precipitation { get; }
+            ClimatePrefab prefab;
+            try
+            {
+                if (!TryResolvePreset(requested, out prefab) || (sunlightOnly && requested.Entity != previous))
+                {
+                    Mod.LogEssential($"[Climate] Skipped stale or unavailable selection '{id}', load={m_LoadSession}, sunlightOnly={sunlightOnly}.");
+                    RefreshClimates("Selection rejected");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Mod.LogException(ex, $"[Climate] Cannot validate '{id}' for load {m_LoadSession}.");
+                return;
+            }
+
+            var latitude = m_PlanetarySystem.latitude;
+            var longitude = m_PlanetarySystem.longitude;
+            var limit = m_PlanetarySystem.sunLimit;
+            try
+            {
+                bool reselect = previous == requested.Entity;
+                Mod.LogEssential($"[Climate] Applying climate override: {m_LastClimateDescription} -> {requested.PrefabId} ({id}), sunlightOnly={reselect}, before: {Sunlight}.");
+                if (!reselect)
+                    m_ClimateSystem.currentClimate = requested.Entity;
+
+                // The native climate setter does not perform the editor's planetary update.
+                m_PlanetarySystem.latitude = prefab.m_Latitude;
+                m_PlanetarySystem.longitude = prefab.m_Longitude;
+                m_PlanetarySystem.sunLimit = prefab.sunLimitRadians;
+            }
+            catch (Exception ex)
+            {
+                Mod.LogException(ex, $"[Climate] Failed to apply '{id}'; previous={previous}, actual={m_ClimateSystem.currentClimate}.");
+                try
+                {
+                    m_PlanetarySystem.latitude = latitude;
+                    m_PlanetarySystem.longitude = longitude;
+                    m_PlanetarySystem.sunLimit = limit;
+                    if (m_ClimateSystem.currentClimate != previous)
+                        m_ClimateSystem.currentClimate = previous;
+                }
+                catch (Exception restoreError)
+                {
+                    Mod.LogException(restoreError, $"[Climate] Failed to restore {previous}.");
+                }
+                RefreshClimates("After failed selection");
+                return;
+            }
+
+            RefreshClimates("Selection applied");
         }
     }
 }
